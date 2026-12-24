@@ -51,38 +51,27 @@ This project implements a wireless, Wi-Fi-controlled 4WD RC car built around a *
 
 The NodeMCU initializes a local Wi-Fi SoftAP at boot and starts an HTTP server (`ESP8266WebServer` on port `80`). A mobile controller app connects directly to the ESP8266 access point and sends HTTP requests carrying the `State` query parameter (for example, `http://192.168.4.1/?State=F`). Both `/` and `onNotFound` route to `HTTP_handleRoot()`, which logs `State` over Serial and returns HTTP `200`, while `loop()` dispatches motor direction and PWM speed updates.
 
-```mermaid
-flowchart LR
-    App["Mobile App (Wi-Fi Client)"] -- "HTTP GET /?State=cmd" --> AP["NodeMCU ESP8266 (SoftAP + Port 80)"]
-    AP -- "Serial 115200 bps" --> Debug["Serial Monitor (AP IP & State)"]
-    AP -- "IN_1 / IN_2 + PWM ENA (D5)" --> RightDriver["L298N Driver (Right Motors)"]
-    AP -- "IN_3 / IN_4 + PWM ENB (D6)" --> LeftDriver["L298N Driver (Left Motors)"]
-    Battery["12V Battery Pack"] --> RightDriver
-    Battery --> LeftDriver
-    RightDriver --> RightMotors["Right Johnson Motors"]
-    LeftDriver --> LeftMotors["Left Johnson Motors"]
-```
+<p align="center">
+  <img src="docs/images/architecture_roadmap.png" alt="System Architecture & Engineering Stack" width="100%" />
+</p>
+
 
 ### Command Dispatch & Motion State Flow
 
-```mermaid
-sequenceDiagram
-    participant App as Mobile App
-    participant ESP as NodeMCU ESP8266
-    participant L298N as Dual L298N Drivers
 
-    App->>ESP: Connect to SoftAP ("WIFI NAME")
-    App->>ESP: HTTP Request with ?State=6
-    ESP-->>App: HTTP 200 OK ("text/html")
-    ESP->>ESP: Set speedCar = 820
-    App->>ESP: HTTP Request with ?State=F
-    ESP-->>App: HTTP 200 OK ("text/html")
-    ESP->>L298N: IN_1=HIGH, IN_2=LOW, ENA=820 / IN_3=HIGH, IN_4=LOW, ENB=820
-    App->>ESP: HTTP Request with ?State=I
-    ESP->>L298N: Right ENA = speedCar / 3, Left ENB = speedCar (Forward-Right Arc)
-    App->>ESP: HTTP Request with ?State=S
-    ESP->>L298N: IN_1..IN_4=LOW, ENA=0, ENB=0 (Stop)
-```
+- Mobile App → NodeMCU ESP8266 — Connect to SoftAP ("WIFI NAME")
+- Mobile App → NodeMCU ESP8266 — HTTP Request with ?State=6
+- NodeMCU ESP8266 → Mobile App — HTTP 200 OK ("text/html")
+- NodeMCU ESP8266 → NodeMCU ESP8266 — Set speedCar = 820
+- Mobile App → NodeMCU ESP8266 — HTTP Request with ?State=F
+- NodeMCU ESP8266 → Mobile App — HTTP 200 OK ("text/html")
+- NodeMCU ESP8266 → Dual L298N Drivers — IN_1=HIGH, IN_2=LOW, ENA=820 / IN_3=HIGH, IN_4=LOW, ENB=820
+- Mobile App → NodeMCU ESP8266 — HTTP Request with ?State=I
+- NodeMCU ESP8266 → Dual L298N Drivers — Right ENA = speedCar / 3, Left ENB = speedCar (Forward-Right Arc)
+- Mobile App → NodeMCU ESP8266 — HTTP Request with ?State=S
+- NodeMCU ESP8266 → Dual L298N Drivers — IN_1..IN_4=LOW, ENA=0, ENB=0 (Stop)
+
+
 
 ---
 
